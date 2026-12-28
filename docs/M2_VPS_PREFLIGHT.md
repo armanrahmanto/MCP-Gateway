@@ -18,3 +18,5 @@ Next:
 No host installation or mutation performed by assistant. No actual tenant configured. M0 runtime audit remains open.
 
 Initial matrix workflow run 52410704253 failed with zero jobs returned; no Python test result inferred. Replaced matrix with explicit jobs.
+
+Explicit-job CI 52410835419 also failed before jobs were reported. Restored original known-good 3.12 workflow; target-runtime compatibility must be demonstrated with a separate temporary VPS venv and wheel-only install, plus test_pilot_runtime and test_tls_jwks (ephemeral loopback listeners, not the fixed-port M1 fixtures). No existing service or interpreter change.

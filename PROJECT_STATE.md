@@ -49,3 +49,5 @@ M2.6e PASS: CI 52407827966 at 85e2dda. M2.6f adds standalone read-only Auth0 roo
 M2.6f PASS: CI 52410318555 at df19e82. M2.7a: owner-provided read-only VPS preflight confirms port 8872 free at check time, Python 3.14.4/venv available, ~1.1 GiB available RAM, pilot files/account/service absent, tunnel runtime on PATH. No independent tunnel capacity or deployed revision evidence yet. Add CI matrix Python 3.12 and 3.14.4, wheel-only dependency installation; CI pending. Next obtain dedicated Auth0 issuer URL (no secrets), validate metadata/JWKS and approve isolated installation. No host changes or upstream/tunnel changes.
 
 M2.7a initial matrix CI 52410704253 failed before any jobs were reported; exact cause unavailable. Replaced with explicit 3.12 and 3.14.4 jobs, wheel-only installs retained. New CI pending.
+
+M2.7a explicit-job CI 52410835419 also failed with zero jobs. Restored known-good Python 3.12 workflow unchanged; no 3.14.4 test result inferred. Owner-side isolated temporary venv wheel-only compatibility test proposed before staging. No host changes by assistant.
