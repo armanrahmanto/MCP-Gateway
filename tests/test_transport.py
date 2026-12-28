@@ -13,24 +13,29 @@ URL = "http://127.0.0.1:8870/mcp"
 
 class TransportTest(unittest.TestCase):
     def test_roundtrip(self):
-        with subprocess.Popen([sys.executable, "gateway.py"]) as proc:
+        with subprocess.Popen([sys.executable, "tests/http_fixture.py"]) as backend, subprocess.Popen([sys.executable, "gateway.py"]) as proc:
             try:
-                for _ in range(100):
-                    if proc.poll() is not None:
-                        self.fail("Gateway exited")
-                    try:
-                        urllib.request.urlopen(URL, timeout=0.2).close()
-                        break
-                    except urllib.error.HTTPError:
-                        break
-                    except OSError:
-                        time.sleep(0.1)
-                else:
-                    self.fail("Gateway startup timeout")
-                asyncio.run(asyncio.wait_for(self.roundtrip(), timeout=15))
+                for url in ("http://127.0.0.1:8871/mcp", URL):
+                    self.wait_ready(url, backend if ":8871" in url else proc)
+                asyncio.run(asyncio.wait_for(self.roundtrip(), timeout=40))
             finally:
-                proc.terminate()
-                proc.wait(timeout=10)
+                for child in (proc, backend):
+                    child.terminate()
+                    child.wait(timeout=10)
+
+    def wait_ready(self, url, proc):
+        for _ in range(100):
+            if proc.poll() is not None:
+                self.fail("Gateway exited")
+            try:
+                urllib.request.urlopen(url, timeout=0.2).close()
+                break
+            except urllib.error.HTTPError:
+                break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            self.fail("Gateway startup timeout")
 
     def test_adapter_rejects_external_endpoint(self):
         for url in ('https://example.com/mcp', 'http://localhost/mcp', 'http://127.0.0.1:8870/mcp?token=x'):
