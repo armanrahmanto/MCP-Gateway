@@ -17,18 +17,15 @@ jobs:
     defaults:
       run:
         working-directory: auth-server
+    env:
+      GOFLAGS: -mod=readonly
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
           go-version-file: auth-server/go.mod
           cache: false
-      - run: go mod tidy
-      - name: Record public module lock for review
-        run: |
-          cat go.mod
-          cat go.sum
-          go mod verify
+      - run: go mod verify
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build ./...
