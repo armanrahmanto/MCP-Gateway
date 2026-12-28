@@ -33,3 +33,5 @@ M2.4a PASS: CI 52218940068 at a144b61b8af0ed73be5e6b0cfcb785736f0f5b5b. M2.4b pr
 M2.4c adds isolated PyJWKClient verifier with configured HTTPS URL, 300s JWKS cache, 3s network timeout, RS256/kid checks and synthetic rotation/failure tests. CI pending. Not wired into resource endpoint. Redirect restrictions, unknown-kid refresh rate limiting, provider discovery and real network tests remain required before production.
 
 M2.4c PASS: CI 52219245252 at ca4ec043b54ac3e54edafd4494fd62fcb1ace90b. M2.4d bounded JWKS fetch uses HTTPX without redirects or environment proxies, 64 KiB/64-key limit and 5s minimum refresh interval per verifier. Mock HTTP tests pending CI. Real network, concurrent load, provider selection and endpoint integration remain pending. No deployment changes.
+
+M2.4d PASS: CI 52219675096 at 81e5eec5e7ce962e59f8cf3903127782bb9fffe0; empty JWKS rejected and valid RSA fixture corrected. M2.4e wires configured HTTPS issuer/resource/JWKS to loopback OAuth prototype, rejects partial/mixed modes, default deny-all retained. CI pending. Real provider and public HTTPS deployment not selected; no upstream changes.
