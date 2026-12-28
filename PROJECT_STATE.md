@@ -27,3 +27,5 @@ M2.2: offline RS256 access-token verifier and synthetic negative tests added. Fi
 M2.2 PASS: CI 52247676552 at b8232c0feca69f90176d86dbb89c70a991b64bca. M2.3 adds separate loopback OAuth SDK entrypoint and ASGI HTTP boundary tests. CI pending; no external issuer, TLS, production routing or deployment. Next verify CI and metadata discovery.
 
 M2.3 PASS: CI 52248049909 at daf30a084cc6d1a0ab9cebcee03fc43e1bdea574. M2.4 adds SDK protected-resource metadata and challenge assertions for canonical HTTPS resource, issuer and scope. CI pending. External issuer discovery, JWKS rotation and actual Gemini handshake remain pending; no deployment or upstream changes.
+
+M2.4 PASS: CI 52248628406 at e70c263. M2.5a PASS: CI 52275637432 at f843864 (mock JWKS rotation). M2.5b adds explicitly configured HTTPS JWKS URL, 60s set cache, 5s fetch timeout and mutually exclusive key sources. CI pending. No automatic issuer discovery, real HTTPS test, redirect hardening, concurrency bound or external issuer selected. No deployment or upstream changes.
