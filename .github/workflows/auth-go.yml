@@ -1,0 +1,28 @@
+name: Go authorization server
+on:
+  push:
+    paths:
+      - 'auth-server/**'
+      - '.github/workflows/auth-go.yml'
+  pull_request:
+    paths:
+      - 'auth-server/**'
+      - '.github/workflows/auth-go.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: auth-server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: auth-server/go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build ./...
