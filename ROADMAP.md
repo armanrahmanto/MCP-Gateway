@@ -1,0 +1,11 @@
+# Roadmap
+- M0: audit exact source revisions, transport, OAuth, tunnel and official requirements; document gaps.
+- M1: isolated synthetic transport tests.
+- M2: OAuth discovery, PKCE, audience and scope tests.
+- M3: routing and identity isolation.
+- M4: Memory read-only pilot.
+- M5: Backtest status/catalog pilot.
+- M6: SSH inspection pilot; separate human approval gate.
+- M7: multi-client regression.
+- M8: optional UI.
+- M9: security review, rollback and approved deployment.
