@@ -17,3 +17,5 @@ M1.1 PASS: CI run 52216605701 at 99df5518c29bd35f517390eda10c5bbed0b8a9fc. M1.2 
 M1.2 PASS: CI 52216895540 at c710099c5e7013cbc6918b9b47425cdab8989702. M1.3 initial internal HTTP adapter uses SDK sessions and bounded timeouts; tests against local synthetic server only. External endpoints rejected. No public forwarding tool, credentials or real backend access. CI pending; next validate then add isolated STDIO adapter for WANUSADA priority.
 
 M1.3 PASS: CI 52217649755 at 0b08a72747e3498c730e78bbbd7b3acbb9e97a18. M1.4 adds SDK STDIO adapter with fixed synthetic WANUSADA fixture, no configurable command or production access yet. CI pending. Next integrate adapters behind explicit routes; verify identity and authorization before any real backend.
+
+M1.4 PASS: CI 52217760038 at a1b68a1b75e4bde1762f2985ac6beffa73e8e49f. M1.5 connects explicit backend_status route to fixed STDIO fixture or separate loopback HTTP fixture; validates structured responses. CI pending. No real upstream access or OAuth. Next verify end-to-end CI and review M1 before M2.
