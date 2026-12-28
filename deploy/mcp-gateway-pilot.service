@@ -1,0 +1,20 @@
+[Unit]
+Description=MCP Gateway Gemini pilot (isolated loopback)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mcp-gateway
+Group=mcp-gateway
+WorkingDirectory=/opt/mcp-gateway-pilot
+EnvironmentFile=/etc/mcp-gateway/pilot.env
+ExecStart=/opt/mcp-gateway-pilot/.venv/bin/python /opt/mcp-gateway-pilot/authenticated_gateway.py
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+Restart=on-failure
+RestartSec=5

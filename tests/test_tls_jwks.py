@@ -127,7 +127,7 @@ class TLSJWKSTest(unittest.IsolatedAsyncioTestCase):
                 "clientInfo":{"name":"tls-test", "version":"1"}}}
             async with app.router.lifespan_context(app):
                 async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
-                                             base_url="http://127.0.0.1:8871") as client:
+                                             base_url="http://127.0.0.1:8872") as client:
                     denied = await client.post("/mcp", json=body,
                         headers={**headers, "Authorization":"Bearer "+token("https://wrong.invalid/")})
                     self.assertEqual(denied.status_code, 401)

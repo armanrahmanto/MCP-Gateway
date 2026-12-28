@@ -21,7 +21,7 @@ class AuthHTTPTest(unittest.IsolatedAsyncioTestCase):
             "clientInfo":{"name":"test","version":"1"}}}
         async with app.router.lifespan_context(app):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
-                                         base_url="http://127.0.0.1:8871") as client:
+                                         base_url="http://127.0.0.1:8872") as client:
                 for credential in ("", "Bearer invalid"):
                     response = await client.post("/mcp", json=body,
                         headers={**headers, **({"Authorization":credential} if credential else {})})
@@ -45,3 +45,11 @@ class AuthHTTPTest(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(response.status_code,200)
                     self.assertIn("result",response.json())
                     self.assertFalse(response.json()["result"].get("isError",False))
+                    if method == "tools/list":
+                        self.assertEqual([tool["name"] for tool in response.json()["result"]["tools"]],
+                                         ["gateway_status"])
+                unavailable = await client.post("/mcp", headers=authorized, json={
+                    "jsonrpc":"2.0", "id":3, "method":"tools/call",
+                    "params":{"name":"backend_status","arguments":{"backend":"memory"}}})
+                result = unavailable.json()
+                self.assertTrue("error" in result or result.get("result", {}).get("isError"))
