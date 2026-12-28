@@ -1,6 +1,6 @@
 """Isolated OAuth resource server; loopback only, synthetic tools."""
 import os
-from jwt import PyJWKClient
+from strict_jwks import StrictJWKClient
 from pathlib import Path
 from urllib.parse import urlsplit
 from mcp.server.fastmcp import FastMCP
@@ -15,7 +15,7 @@ def build_gateway(issuer: str, resource: str, public_key=None, *, jwks_url=None)
         parsed = urlsplit(url)
         if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:
             raise ValueError("HTTPS issuer and resource required")
-    jwks_client = PyJWKClient(jwks_url, cache_keys=False, lifespan=60, timeout=5) if jwks_url else None
+    jwks_client = StrictJWKClient(jwks_url, cache_keys=False, lifespan=60, timeout=5) if jwks_url else None
     server = FastMCP("MCP Gateway OAuth Synthetic", host="127.0.0.1", port=8871,
                      stateless_http=True, json_response=True,
                      auth=AuthSettings(issuer_url=issuer, resource_server_url=resource,

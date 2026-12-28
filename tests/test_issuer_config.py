@@ -12,6 +12,6 @@ class IssuerConfigTest(unittest.TestCase):
                         {"jwks_url":"https://issuer.invalid/keys#fragment"}):
             with self.subTest(options=options), self.assertRaises(ValueError):
                 build_gateway(issuer, resource, **options)
-        with patch("authenticated_gateway.PyJWKClient") as factory:
+        with patch("authenticated_gateway.StrictJWKClient") as factory:
             build_gateway(issuer, resource, jwks_url=issuer+"keys")
             factory.assert_called_once_with(issuer+"keys", cache_keys=False, lifespan=60, timeout=5)
