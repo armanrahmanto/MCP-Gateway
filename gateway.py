@@ -1,7 +1,7 @@
 """Isolated synthetic transport; never expose publicly before M2."""
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel
-from routing import Backend, BackendStatus, route_status
+from routing import Backend, BackendStatus, forward_status
 
 class GatewayStatus(BaseModel):
     status: str
@@ -18,9 +18,9 @@ def gateway_status() -> GatewayStatus:
     return GatewayStatus(status="ok", mode="synthetic", upstream_connected=False)
 
 @mcp.tool()
-def backend_status(backend: Backend) -> BackendStatus:
+async def backend_status(backend: Backend) -> BackendStatus:
     """Inspect a synthetic backend; no production access."""
-    return route_status(backend)
+    return await forward_status(backend)
 
 if __name__ == "__main__":
     mcp.run(transport="streamable-http")
