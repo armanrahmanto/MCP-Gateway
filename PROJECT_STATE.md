@@ -6,3 +6,6 @@ M0.7: source entrypoints identified for all three servers; see audit. Preserve n
 M0.8: official Google and MCP authorization references revalidated; branch heads pinned and earlier tree-ID label corrected in audit. Runtime tunnel inventory remains blocked by workspace-only access. Next obtain sanitized owner-side service/tunnel capability evidence and verify exact deployed revisions, then decide minimal gateway topology. No runtime or upstream changes.
 
 Owner decision 2026-12-28: independent intermediary approved for initial development; no upstream modification. Proceed to M1 isolated synthetic transport prototype while runtime tunnel audit remains open. Production routing, credential provisioning and deployment are not approved by this decision. Keep M0 runtime acceptance pending.
+
+## Migration policy (owner decision, 2026-12-28)
+Gemini-first isolated gateway. Existing ChatGPT tunnels and all upstream services remain unchanged. Only after demonstrated Gemini stability, security and regression acceptance may a separately owner-approved ChatGPT migration to the same gateway begin. Parallel operation and duplicated integration effort are acceptable; existing project safety takes precedence. Preserve direct routes for rollback. No automatic cutover.
