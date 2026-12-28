@@ -18,7 +18,7 @@ class JWKSTest(unittest.IsolatedAsyncioTestCase):
             return Mock(key=keys[kid].public_key())
         client.get_signing_key_from_jwt.side_effect = resolve
         verifier = JWTVerifier(issuer="https://issuer.invalid/", audience="https://gateway.invalid/mcp",
-                               jwks_client=client)
+                               jwks_client=client, allowed_subject="user", allowed_client_id="client")
         claims = dict(iss=verifier.issuer, aud=verifier.audience, exp=int(time.time())+300,
                       sub="user", client_id="client", scope="gateway:read")
         def token(kid, key):
@@ -34,7 +34,7 @@ class JWKSTest(unittest.IsolatedAsyncioTestCase):
     async def test_capacity_and_cancellation(self):
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         verifier = JWTVerifier(issuer="https://issuer.invalid/", audience="https://gateway.invalid/mcp",
-                               jwks_client=Mock())
+                               jwks_client=Mock(), allowed_subject="user", allowed_client_id="client")
         token = jwt.encode(dict(iss=verifier.issuer, aud=verifier.audience, exp=int(time.time())+300,
                                 sub="user", client_id="client", scope="gateway:read"),
                            key, algorithm="RS256", headers={"typ":"at+jwt","kid":"test"})

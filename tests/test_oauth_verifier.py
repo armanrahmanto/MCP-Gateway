@@ -39,3 +39,14 @@ class OAuthVerifierTest(unittest.IsolatedAsyncioTestCase):
         for token in [self.token(key=other), self.token(typ="JWT"), "malformed", "",
                       jwt.encode(self.claims, "synthetic-secret", algorithm="HS256", headers={"typ":"at+jwt"})]:
             self.assertIsNone(await self.verifier.verify_token(token))
+
+    async def test_owner_and_client_binding(self):
+        verifier = JWTVerifier(issuer=self.claims["iss"], audience=self.claims["aud"],
+                               public_key=self.key.public_key(),
+                               allowed_subject="synthetic-user", allowed_client_id="synthetic-client")
+        self.assertIsNotNone(await verifier.verify_token(self.token()))
+        # The provider can include userinfo as a second audience; the gateway remains mandatory.
+        claims = dict(self.claims, aud=[self.claims["aud"], "https://issuer.invalid/userinfo"])
+        self.assertIsNotNone(await verifier.verify_token(self.token(claims)))
+        for field, value in [("sub", "other-user"), ("client_id", "other-client")]:
+            self.assertIsNone(await verifier.verify_token(self.token(dict(claims, **{field:value}))))

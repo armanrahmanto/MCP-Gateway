@@ -112,12 +112,13 @@ class TLSJWKSTest(unittest.IsolatedAsyncioTestCase):
                     f"https://localhost:{port}/keys", timeout=5).fetch_data)
             issuer = "https://issuer.invalid/"
             resource = "https://gateway.invalid/mcp"
-            app = build_gateway(issuer, resource, jwks_url=uri).streamable_http_app()
+            app = build_gateway(issuer, resource, jwks_url=uri,
+                                allowed_subject="synthetic-user", allowed_client_id="test").streamable_http_app()
             claims = dict(iss=issuer, aud=resource, exp=int(time.time())+300,
                           sub="synthetic-user", client_id="test", scope="gateway:read")
 
-            def token(audience):
-                return jwt.encode({**claims, "aud": audience}, signing_key, algorithm="RS256",
+            def token(audience, **overrides):
+                return jwt.encode({**claims, "aud": audience, **overrides}, signing_key, algorithm="RS256",
                                   headers={"typ":"at+jwt", "kid":"tls-test"})
 
             headers = {"Accept": "application/json, text/event-stream"}
@@ -130,6 +131,10 @@ class TLSJWKSTest(unittest.IsolatedAsyncioTestCase):
                     denied = await client.post("/mcp", json=body,
                         headers={**headers, "Authorization":"Bearer "+token("https://wrong.invalid/")})
                     self.assertEqual(denied.status_code, 401)
+                    for wrong in ({"sub":"another-user"}, {"client_id":"another-client"}):
+                        denied = await client.post("/mcp", json=body,
+                            headers={**headers, "Authorization":"Bearer "+token(resource, **wrong)})
+                        self.assertEqual(denied.status_code, 401)
                     authorized = {**headers, "Authorization":"Bearer "+token(resource)}
                     accepted = await client.post("/mcp", json=body, headers=authorized)
                     self.assertEqual(accepted.status_code, 200)

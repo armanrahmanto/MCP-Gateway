@@ -6,9 +6,16 @@ from mcp.server.auth.provider import AccessToken, TokenVerifier
 MAX_JWKS_WORKERS = 8
 
 class JWTVerifier(TokenVerifier):
-    def __init__(self, *, issuer: str, audience: str, public_key=None, jwks_client=None):
+    def __init__(self, *, issuer: str, audience: str, public_key=None, jwks_client=None,
+                 allowed_subject=None, allowed_client_id=None):
         if (public_key is None) == (jwks_client is None):
             raise ValueError("Exactly one trusted key source required")
+        pins = (allowed_subject, allowed_client_id)
+        if jwks_client is not None or any(value is not None for value in pins):
+            if not all(isinstance(value, str) and value.strip() for value in pins):
+                raise ValueError("Exact owner subject and OAuth client ID required")
+        self.allowed_subject = allowed_subject
+        self.allowed_client_id = allowed_client_id
         self.jwks_client = jwks_client
         self.issuer = issuer
         self.audience = audience
@@ -49,6 +56,9 @@ class JWTVerifier(TokenVerifier):
             scope = claims["scope"]
             client = claims["client_id"]
             if not isinstance(scope, str) or not isinstance(client, str) or not client:
+                return None
+            if self.allowed_subject is not None and (
+                    claims["sub"] != self.allowed_subject or client != self.allowed_client_id):
                 return None
             scopes = scope.split()
             if "gateway:read" not in scopes:
