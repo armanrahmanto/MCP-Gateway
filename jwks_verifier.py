@@ -28,11 +28,11 @@ class BoundedJwkClient(jwt.PyJWKClient):
                         if len(data) > 65536 or time.monotonic() > now + 5:
                             raise ValueError("JWKS response limit exceeded")
             result = json.loads(data)
-            if not isinstance(result, dict) or not isinstance(result.get("keys"), list) or len(result["keys"]) > 64:
+            if not isinstance(result, dict) or not isinstance(result.get("keys"), list) or not result["keys"] or len(result["keys"]) > 64:
                 raise ValueError("Invalid JWKS")
             self.jwk_set_cache.put(result)
             return result
-        except (httpx.HTTPError, ValueError, OSError) as exc:
+        except (httpx.HTTPError, jwt.PyJWTError, ValueError, OSError) as exc:
             raise jwt.PyJWKClientConnectionError("JWKS fetch failed") from exc
 
 
