@@ -23,3 +23,5 @@ M1.4 PASS: CI 52217760038 at a1b68a1b75e4bde1762f2985ac6beffa73e8e49f. M1.5 conn
 M1 synthetic acceptance PASS at 9ec94f2fc81b078deb9a21668bb8b48bb7c2ae9c (CI 52218113965). Review and remaining security limitations recorded in docs/M1_ACCEPTANCE.md. Next M2 resource-server OAuth design and negative tests; external authorization server selection pending. No deployment or upstream changes.
 
 M2.2: offline RS256 access-token verifier and synthetic negative tests added. Fixed trusted key only; issuer discovery, rotation, SDK HTTP integration and Gemini interoperability pending. CI pending. No deployment or upstream changes.
+
+M2.2 PASS: CI 52247676552 at b8232c0feca69f90176d86dbb89c70a991b64bca. M2.3 adds separate loopback OAuth SDK entrypoint and ASGI HTTP boundary tests. CI pending; no external issuer, TLS, production routing or deployment. Next verify CI and metadata discovery.
