@@ -6,7 +6,7 @@ import unittest
 import urllib.request
 import urllib.error
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 
 URL = "http://127.0.0.1:8870/mcp"
 
@@ -32,7 +32,7 @@ class TransportTest(unittest.TestCase):
                 proc.wait(timeout=10)
 
     async def roundtrip(self):
-        async with streamablehttp_client(URL) as (read, write, _):
+        async with streamable_http_client(URL) as (read, write, _):
             async with ClientSession(read, write) as session:
                 result = await session.initialize()
                 self.assertTrue(result.protocolVersion)
@@ -40,6 +40,7 @@ class TransportTest(unittest.TestCase):
                 self.assertEqual([t.name for t in tools.tools], ["gateway_status"])
                 response = await session.call_tool("gateway_status", {})
                 self.assertFalse(response.isError)
-                self.assertEqual(response.structuredContent["upstream_connected"], False)
+                self.assertIsNotNone(response.structuredContent)
+                self.assertEqual(response.structuredContent, {"status": "ok", "mode": "synthetic", "upstream_connected": False})
                 denied = await session.call_tool("unknown_tool", {})
                 self.assertTrue(denied.isError)
