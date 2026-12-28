@@ -1,0 +1,2 @@
+# Project state
+2026-12-28: M0 IN PROGRESS. Repository verified; preliminary documentation audit recorded. README updated after existing-file conflict. No upstream source/deployment changes. Acceptance pending exact source revisions, transport entrypoints, OAuth, official requirement revalidation and live tunnel inventory. Next: bounded read-only source/tunnel inspection, then decide whether adapter is needed. No language or license selected; no runtime tests claimed.
