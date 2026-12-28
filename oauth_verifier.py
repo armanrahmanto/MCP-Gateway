@@ -3,6 +3,8 @@ import asyncio
 import jwt
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 
+MAX_JWKS_WORKERS = 8
+
 class JWTVerifier(TokenVerifier):
     def __init__(self, *, issuer: str, audience: str, public_key=None, jwks_client=None):
         if (public_key is None) == (jwks_client is None):
@@ -11,6 +13,21 @@ class JWTVerifier(TokenVerifier):
         self.issuer = issuer
         self.audience = audience
         self.public_key = public_key
+        self._jwks_workers = set()
+
+    def _finish_worker(self, task):
+        self._jwks_workers.discard(task)
+        if not task.cancelled():
+            task.exception()  # Retrieve errors even if the requester disconnected.
+
+    async def _resolve_key(self, token):
+        if len(self._jwks_workers) >= MAX_JWKS_WORKERS:
+            raise jwt.PyJWKClientError("JWKS lookup capacity reached")
+        task = asyncio.create_task(asyncio.to_thread(self.jwks_client.get_signing_key_from_jwt, token))
+        self._jwks_workers.add(task)
+        task.add_done_callback(self._finish_worker)
+        # Cancellation of a request must not free a slot while its thread is still working.
+        return (await asyncio.shield(task)).key
 
     async def verify_token(self, token: str) -> AccessToken | None:
         try:
@@ -23,7 +40,7 @@ class JWTVerifier(TokenVerifier):
             if self.jwks_client is not None:
                 if not isinstance(header.get("kid"), str) or not header["kid"]:
                     return None
-                key = (await asyncio.to_thread(self.jwks_client.get_signing_key_from_jwt, token)).key
+                key = await self._resolve_key(token)
             claims = jwt.decode(token, key, algorithms=["RS256"],
                                 issuer=self.issuer, audience=self.audience,
                                 options={"require": ["iss", "aud", "exp", "sub", "client_id", "scope"]})

@@ -2,16 +2,37 @@
 import json
 from http.client import HTTPSConnection, HTTPException
 from urllib.parse import urlsplit
+from threading import RLock
+from time import monotonic
 
 from jwt import PyJWKClient
 from jwt.exceptions import PyJWKClientConnectionError, PyJWKClientError
 
 MAX_JWKS_BYTES = 256 * 1024
 MAX_JWKS_KEYS = 64
+MIN_FETCH_INTERVAL = 5
 
 
 class StrictJWKClient(PyJWKClient):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._lookup_lock = RLock()
+        self._next_fetch = float("-inf")
+
+    def get_signing_key(self, kid):
+        # Keep PyJWT's cache lookup and refresh serialized.
+        with self._lookup_lock:
+            return super().get_signing_key(kid)
+
     def fetch_data(self):
+        with self._lookup_lock:
+            now = monotonic()
+            if now < self._next_fetch:
+                raise PyJWKClientError("JWKS refresh temporarily limited")
+            self._next_fetch = now + MIN_FETCH_INTERVAL
+            return self._fetch_data()
+
+    def _fetch_data(self):
         url = urlsplit(self.uri)
         if url.scheme != "https" or not url.hostname or url.username or url.password or url.fragment:
             raise PyJWKClientError("Invalid configured HTTPS JWKS endpoint")
