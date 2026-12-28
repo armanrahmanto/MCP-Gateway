@@ -7,7 +7,7 @@ from authenticated_gateway import build_gateway
 
 class AuthHTTPTest(unittest.IsolatedAsyncioTestCase):
     async def test_auth_boundary(self):
-        issuer = "https://issuer.invalid"
+        issuer = "https://issuer.invalid/"
         resource = "https://gateway.invalid/mcp"
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         server = build_gateway(issuer, resource, key.public_key())
