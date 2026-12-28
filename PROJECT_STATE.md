@@ -15,3 +15,5 @@ Owner priority: Gemini pilot supports WANUSADA first. Since native GitHub connec
 M1.1 PASS: CI run 52216605701 at 99df5518c29bd35f517390eda10c5bbed0b8a9fc. M1.2 adds explicit synthetic backend status routing with invalid backend rejection; CI pending. No real forwarding, OAuth, deployment or upstream changes. Next: validate M1.2 then design isolated upstream adapters.
 
 M1.2 PASS: CI 52216895540 at c710099c5e7013cbc6918b9b47425cdab8989702. M1.3 initial internal HTTP adapter uses SDK sessions and bounded timeouts; tests against local synthetic server only. External endpoints rejected. No public forwarding tool, credentials or real backend access. CI pending; next validate then add isolated STDIO adapter for WANUSADA priority.
+
+M1.3 PASS: CI 52217649755 at 0b08a72747e3498c730e78bbbd7b3acbb9e97a18. M1.4 adds SDK STDIO adapter with fixed synthetic WANUSADA fixture, no configurable command or production access yet. CI pending. Next integrate adapters behind explicit routes; verify identity and authorization before any real backend.
