@@ -1,0 +1,2 @@
+# Security
+Fail closed on invalid identity, audience, scope or Origin. TLS, exact redirect validation, PKCE and established OAuth libraries. No token passthrough or shared privileged identity. Backend authorization independent of tool annotations. SSH command consent must be genuine human consent. Use synthetic or explicitly authorized data. Redact telemetry; never publish credentials, private endpoints or production records. Preserve rollback and current tunnels.
