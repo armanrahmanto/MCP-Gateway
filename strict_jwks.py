@@ -49,6 +49,10 @@ class StrictJWKClient:
                 raise PyJWKClientError("Unknown signing key")
             return keys[kid]
 
+    async def probe_key_count(self):
+        """Standalone preflight only: fetch and validate without changing runtime cache."""
+        return len(await self._fetch_keys())
+
     async def _fetch_keys(self):
         raw = bytearray()
         try:
