@@ -21,3 +21,5 @@ M1.3 PASS: CI 52217649755 at 0b08a72747e3498c730e78bbbd7b3acbb9e97a18. M1.4 adds
 M1.4 PASS: CI 52217760038 at a1b68a1b75e4bde1762f2985ac6beffa73e8e49f. M1.5 connects explicit backend_status route to fixed STDIO fixture or separate loopback HTTP fixture; validates structured responses. CI pending. No real upstream access or OAuth. Next verify end-to-end CI and review M1 before M2.
 
 M1 synthetic acceptance PASS at 9ec94f2fc81b078deb9a21668bb8b48bb7c2ae9c (CI 52218113965). Review and remaining security limitations recorded in docs/M1_ACCEPTANCE.md. Next M2 resource-server OAuth design and negative tests; external authorization server selection pending. No deployment or upstream changes.
+
+M2.1: separate OAuth resource prototype on loopback 8872; SDK protected resource metadata and deny-all verifier, placeholder invalid issuer, no token accepted. Tests check metadata and 401 challenge for missing/invalid tokens. CI pending. M1 remains unchanged; next implement verified token validation with synthetic issuer tests.
