@@ -25,3 +25,6 @@ Sources:
 - https://developers.google.com/connected-apps/mcp/oauth
 - https://developers.google.com/connected-apps/mcp/dev-mode/usage
 - https://auth0.com/docs/secure/tokens/json-web-tokens/json-web-key-sets
+
+## M2.7b update
+Owner VPS port and Python preflight provided. Wheel-only install and both runtime/TLS smoke tests pass on target Python 3.14.4 at df19e82; see docs/M2_VPS_PREFLIGHT.md. Reuse the existing temporary venv for issuer_preflight.py; no need to reinstall for this check. Copy only the public root issuer URL or sanitized result to the chat, never secrets/tokens. Do not create a new public route until separate approval and tunnel inventory.
