@@ -4,3 +4,5 @@
 M0.7: source entrypoints identified for all three servers; see audit. Preserve native HTTP for Memory/Backtest and existing SSH STDIO. Adapter only if tunnel capability insufficient. Next: official documentation revalidation, exact commit pinning and sanitized tunnel capability inspection. No live tests or upstream mutations. M0 remains open.
 
 M0.8: official Google and MCP authorization references revalidated; branch heads pinned and earlier tree-ID label corrected in audit. Runtime tunnel inventory remains blocked by workspace-only access. Next obtain sanitized owner-side service/tunnel capability evidence and verify exact deployed revisions, then decide minimal gateway topology. No runtime or upstream changes.
+
+Owner decision 2026-12-28: independent intermediary approved for initial development; no upstream modification. Proceed to M1 isolated synthetic transport prototype while runtime tunnel audit remains open. Production routing, credential provisioning and deployment are not approved by this decision. Keep M0 runtime acceptance pending.
