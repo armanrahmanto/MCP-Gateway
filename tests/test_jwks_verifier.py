@@ -67,3 +67,33 @@ class JWKSTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(all(result is not None and not isinstance(result, BaseException)
                                 for result in results[1:]))
             self.assertIsNotNone(await verifier.verify_token(token))
+
+    async def test_deadline_does_not_release_running_worker(self):
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        verifier = JWTVerifier(issuer="https://issuer.invalid/", audience="https://gateway.invalid/mcp",
+                               jwks_client=Mock(), allowed_subject="user", allowed_client_id="client")
+        token = jwt.encode(dict(iss=verifier.issuer, aud=verifier.audience, exp=int(time.time())+300,
+                                sub="user", client_id="client", scope="gateway:read"),
+                           key, algorithm="RS256", headers={"typ":"at+jwt","kid":"test"})
+        release = asyncio.Event()
+        calls = 0
+
+        async def resolve(*args):
+            nonlocal calls
+            calls += 1
+            await release.wait()
+            return Mock(key=key.public_key())
+
+        with patch("oauth_verifier.asyncio.to_thread", side_effect=resolve), \
+             patch("oauth_verifier.MAX_JWKS_WORKERS", 1), \
+             patch("oauth_verifier.MAX_JWKS_WAIT_SECONDS", 0.05):
+            try:
+                self.assertIsNone(await verifier.verify_token(token))
+                self.assertEqual(len(verifier._jwks_workers), 1)
+                self.assertIsNone(await verifier.verify_token(token))
+                self.assertEqual(calls, 1)
+            finally:
+                release.set()
+                await asyncio.gather(*verifier._jwks_workers)
+            self.assertEqual(len(verifier._jwks_workers), 0)
+            self.assertIsNotNone(await verifier.verify_token(token))

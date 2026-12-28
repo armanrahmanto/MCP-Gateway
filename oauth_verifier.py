@@ -4,6 +4,7 @@ import jwt
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 
 MAX_JWKS_WORKERS = 8
+MAX_JWKS_WAIT_SECONDS = 8
 
 class JWTVerifier(TokenVerifier):
     def __init__(self, *, issuer: str, audience: str, public_key=None, jwks_client=None,
@@ -34,7 +35,7 @@ class JWTVerifier(TokenVerifier):
         self._jwks_workers.add(task)
         task.add_done_callback(self._finish_worker)
         # Cancellation of a request must not free a slot while its thread is still working.
-        return (await asyncio.shield(task)).key
+        return (await asyncio.wait_for(asyncio.shield(task), timeout=MAX_JWKS_WAIT_SECONDS)).key
 
     async def verify_token(self, token: str) -> AccessToken | None:
         try:
@@ -65,5 +66,5 @@ class JWTVerifier(TokenVerifier):
                 return None
             return AccessToken(token=token, client_id=client, scopes=scopes,
                                expires_at=int(claims["exp"]))
-        except (jwt.PyJWTError, ValueError, TypeError, OverflowError):
+        except (jwt.PyJWTError, ValueError, TypeError, OverflowError, TimeoutError):
             return None

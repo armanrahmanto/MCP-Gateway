@@ -17,3 +17,6 @@ Before configuring any new HTTPS tunnel/reverse proxy, complete provider metadat
 
 ## Local CI
 The tests exercise the actual local process and socket using an ephemeral synthetic signing key, plus in-process tests for tool exposure and issuer/resource/port configuration. This is not a public HTTPS or Gemini handshake test.
+
+## Runtime preflight (M2.6d)
+Use deploy/preflight.sh on the host after reviewing it; instructions and remaining blockers in docs/M2_RUNTIME_READINESS.md. The eight-second auth wait limits requests but is not a hard network-thread deadline. Until runtime and transport acceptance is complete, do not create the public endpoint.
