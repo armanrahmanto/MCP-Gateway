@@ -24,6 +24,11 @@ jobs:
           go-version-file: auth-server/go.mod
           cache: false
       - run: go mod tidy
+      - name: Record public module lock for review
+        run: |
+          cat go.mod
+          cat go.sum
+          go mod verify
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build ./...
