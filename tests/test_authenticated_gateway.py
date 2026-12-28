@@ -27,6 +27,14 @@ class AuthHTTPTest(unittest.IsolatedAsyncioTestCase):
                         headers={**headers, **({"Authorization":credential} if credential else {})})
                     self.assertEqual(response.status_code, 401)
                     self.assertIn("Bearer", response.headers.get("WWW-Authenticate",""))
+                challenge = response.headers["WWW-Authenticate"]
+                self.assertIn('resource_metadata="https://gateway.invalid/.well-known/oauth-protected-resource/mcp"', challenge)
+                metadata = await client.get("/.well-known/oauth-protected-resource/mcp")
+                self.assertEqual(metadata.status_code, 200)
+                document = metadata.json()
+                self.assertEqual(document["resource"], resource)
+                self.assertIn(issuer, document["authorization_servers"])
+                self.assertIn("gateway:read", document["scopes_supported"])
                 authorized = {**headers,"Authorization":"Bearer "+token}
                 response = await client.post("/mcp", json=body, headers=authorized)
                 self.assertEqual(response.status_code, 200)
