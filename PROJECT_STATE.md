@@ -23,3 +23,5 @@ M1.4 PASS: CI 52217760038 at a1b68a1b75e4bde1762f2985ac6beffa73e8e49f. M1.5 conn
 M1 synthetic acceptance PASS at 9ec94f2fc81b078deb9a21668bb8b48bb7c2ae9c (CI 52218113965). Review and remaining security limitations recorded in docs/M1_ACCEPTANCE.md. Next M2 resource-server OAuth design and negative tests; external authorization server selection pending. No deployment or upstream changes.
 
 M2.1: separate OAuth resource prototype on loopback 8872; SDK protected resource metadata and deny-all verifier, placeholder invalid issuer, no token accepted. Tests check metadata and 401 challenge for missing/invalid tokens. CI pending. M1 remains unchanged; next implement verified token validation with synthetic issuer tests.
+
+M2.1 PASS: CI 52218512806 at a800f09c1e7f36a29d37497235f1169cde8fcc5d. M2.2-3 adds isolated RS256 JWT verifier and negative tests for issuer, audience, expiry, nbf, required claims, scope, signature, algorithm and token type. Fixed test public key; no production issuer/JWKS, no principal mapping yet. OAuth endpoint remains deny-all until integration tests. CI pending.
