@@ -1,0 +1,2 @@
+# Agent rules
+Use Instant unless owner authorizes otherwise. Work incrementally; preserve upstream code, deployment, tunnels, schemas and authorization. M0 is read-only upstream. Publish only sanitized evidence. Record exact revisions, decisions, limitations and next action in PROJECT_STATE.md. Prefer reuse; no overengineering, live trading, privilege expansion or production cutover. Runtime changes require review and tests; deployment requires owner approval.
