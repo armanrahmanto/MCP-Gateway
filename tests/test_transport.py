@@ -1,4 +1,5 @@
 import asyncio
+from http_adapter import HttpAdapter
 import subprocess
 import sys
 import time
@@ -31,7 +32,20 @@ class TransportTest(unittest.TestCase):
                 proc.terminate()
                 proc.wait(timeout=10)
 
+    def test_adapter_rejects_external_endpoint(self):
+        for url in ('https://example.com/mcp', 'http://localhost/mcp', 'http://127.0.0.1:8870/mcp?token=x'):
+            with self.assertRaises(ValueError):
+                HttpAdapter(url)
+
     async def roundtrip(self):
+        adapter = HttpAdapter(URL)
+        listed = await adapter.list_tools()
+        self.assertEqual({t.name for t in listed.tools}, {'gateway_status', 'backend_status'})
+        routed = await adapter.call_tool('backend_status', {'backend': 'memory'})
+        self.assertFalse(routed.isError)
+        self.assertEqual(routed.structuredContent['backend'], 'memory')
+        denied = await adapter.call_tool('unknown_tool', {})
+        self.assertTrue(denied.isError)
         async with streamable_http_client(URL) as (read, write, _):
             async with ClientSession(read, write) as session:
                 result = await session.initialize()
