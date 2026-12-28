@@ -22,7 +22,7 @@ def build_gateway(issuer: str, resource: str, public_key=None, *, jwks_url=None,
             raise ValueError("HTTPS issuer, resource and JWKS endpoints required")
     if urlsplit(issuer).query or urlsplit(resource).query or urlsplit(resource).path != "/mcp":
         raise ValueError("Use an exact issuer and a resource URL ending in /mcp without query")
-    jwks_client = StrictJWKClient(jwks_url, cache_keys=False, lifespan=60, timeout=5) if jwks_url else None
+    jwks_client = StrictJWKClient(jwks_url, lifespan=60, timeout=5) if jwks_url else None
     auth = AuthSettings(issuer_url=issuer, resource_server_url=resource,
                         required_scopes=["gateway:read"])
     if str(auth.issuer_url) != issuer or str(auth.resource_server_url) != resource:

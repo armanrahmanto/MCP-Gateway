@@ -73,14 +73,23 @@ class TLSJWKSTest(unittest.IsolatedAsyncioTestCase):
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
-                if self.path != "/keys":
+                if self.path not in ("/keys", "/slow"):
                     self.send_error(404)
                     return
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
-                self.wfile.write(payload)
+                if self.path == "/slow":
+                    try:
+                        for byte in payload:
+                            self.wfile.write(bytes([byte]))
+                            self.wfile.flush()
+                            time.sleep(0.03)
+                    except OSError:
+                        pass
+                else:
+                    self.wfile.write(payload)
 
             def log_message(self, *args):
                 pass
@@ -100,16 +109,19 @@ class TLSJWKSTest(unittest.IsolatedAsyncioTestCase):
                     thread.join(timeout=5)
 
     async def check_gateway(self, port, ca, signing_key):
-        import asyncio
         uri = f"https://127.0.0.1:{port}/keys"
         # The ephemeral CA is not in the default trust store.
         with self.assertRaises(PyJWKClientError):
-            await asyncio.to_thread(StrictJWKClient(uri, timeout=5).fetch_data)
+            await StrictJWKClient(uri, timeout=5).get_signing_key("tls-test")
         with patch.dict(os.environ, {"SSL_CERT_FILE": str(ca)}):
             # Trusting the CA does not bypass hostname verification.
             with self.assertRaises(PyJWKClientError):
-                await asyncio.to_thread(StrictJWKClient(
-                    f"https://localhost:{port}/keys", timeout=5).fetch_data)
+                await StrictJWKClient(
+                    f"https://localhost:{port}/keys", timeout=5).get_signing_key("tls-test")
+            started = time.monotonic()
+            with self.assertRaises(PyJWKClientError):
+                await StrictJWKClient(f"https://127.0.0.1:{port}/slow", timeout=0.25).get_signing_key("tls-test")
+            self.assertLess(time.monotonic() - started, 2)
             issuer = "https://issuer.invalid/"
             resource = "https://gateway.invalid/mcp"
             app = build_gateway(issuer, resource, jwks_url=uri,

@@ -1,11 +1,12 @@
-"""Bounded JWKS retrieval from a configured HTTPS endpoint."""
+"""Bounded async JWKS retrieval from a configured HTTPS endpoint."""
+import asyncio
 import json
-from http.client import HTTPSConnection, HTTPException
-from urllib.parse import urlsplit
-from threading import RLock
+import ssl
 from time import monotonic
+from urllib.parse import urlsplit
 
-from jwt import PyJWKClient
+import httpx
+import jwt
 from jwt.exceptions import PyJWKClientConnectionError, PyJWKClientError
 
 MAX_JWKS_BYTES = 256 * 1024
@@ -13,52 +14,81 @@ MAX_JWKS_KEYS = 64
 MIN_FETCH_INTERVAL = 5
 
 
-class StrictJWKClient(PyJWKClient):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._lookup_lock = RLock()
+class StrictJWKClient:
+    def __init__(self, uri, *, lifespan=60, timeout=5, transport=None):
+        url = urlsplit(uri)
+        if url.scheme != "https" or not url.hostname or url.username or url.password or url.fragment:
+            raise ValueError("Invalid configured HTTPS JWKS endpoint")
+        self.uri = uri
+        self.lifespan = lifespan
+        self.timeout = timeout
+        self._tls = ssl.create_default_context()
+        self._transport = transport  # Optional local test transport; not configurable by the CLI.
+        self._lock = asyncio.Lock()
+        self._keys = {}
+        self._expires = float("-inf")
         self._next_fetch = float("-inf")
 
-    def get_signing_key(self, kid):
-        # Keep PyJWT's cache lookup and refresh serialized.
-        with self._lookup_lock:
-            return super().get_signing_key(kid)
+    async def get_signing_key_from_jwt(self, token):
+        return await self.get_signing_key(jwt.get_unverified_header(token).get("kid"))
 
-    def fetch_data(self):
-        with self._lookup_lock:
+    async def get_signing_key(self, kid):
+        if not isinstance(kid, str) or not kid:
+            raise PyJWKClientError("Missing signing key ID")
+        async with self._lock:
             now = monotonic()
+            if now < self._expires and kid in self._keys:
+                return self._keys[kid]
             if now < self._next_fetch:
                 raise PyJWKClientError("JWKS refresh temporarily limited")
             self._next_fetch = now + MIN_FETCH_INTERVAL
-            return self._fetch_data()
+            keys = await self._fetch_keys()
+            self._keys = keys
+            self._expires = monotonic() + self.lifespan
+            if kid not in keys:
+                raise PyJWKClientError("Unknown signing key")
+            return keys[kid]
 
-    def _fetch_data(self):
-        url = urlsplit(self.uri)
-        if url.scheme != "https" or not url.hostname or url.username or url.password or url.fragment:
-            raise PyJWKClientError("Invalid configured HTTPS JWKS endpoint")
-        path = url.path or "/"
-        if url.query:
-            path += "?" + url.query
-        # Direct HTTPS with system trust; no redirects or implicit proxy.
-        connection = HTTPSConnection(url.hostname, url.port, timeout=self.timeout,
-                                     context=self.ssl_context)
+    async def _fetch_keys(self):
+        raw = bytearray()
         try:
-            connection.request("GET", path, headers=self.headers)
-            response = connection.getresponse()
-            if response.status != 200:
-                raise PyJWKClientConnectionError("JWKS endpoint did not return HTTP 200")
-            raw = response.read(MAX_JWKS_BYTES + 1)
-            if len(raw) > MAX_JWKS_BYTES:
-                raise PyJWKClientError("JWKS response too large")
-            data = json.loads(raw)
-            keys = data.get("keys") if isinstance(data, dict) else None
-            if (not isinstance(keys, list) or not 1 <= len(keys) <= MAX_JWKS_KEYS
-                    or not all(isinstance(key, dict) for key in keys)):
-                raise PyJWKClientError("Invalid JWKS key set")
-        except (OSError, HTTPException, ValueError, RecursionError) as exc:
+            # Absolute async deadline covers connecting, headers, and progressive body reads.
+            async with asyncio.timeout(self.timeout):
+                async with httpx.AsyncClient(verify=self._tls, trust_env=False,
+                                             follow_redirects=False, timeout=self.timeout,
+                                             transport=self._transport) as client:
+                    async with client.stream("GET", self.uri,
+                                             headers={"Accept-Encoding":"identity"}) as response:
+                        if response.status_code != 200:
+                            raise PyJWKClientConnectionError("JWKS endpoint did not return HTTP 200")
+                        if response.headers.get("Content-Encoding", "identity").lower() != "identity":
+                            raise PyJWKClientError("Compressed JWKS response rejected")
+                        async for chunk in response.aiter_raw():
+                            if len(raw) + len(chunk) > MAX_JWKS_BYTES:
+                                raise PyJWKClientError("JWKS response too large")
+                            raw.extend(chunk)
+        except (httpx.HTTPError, TimeoutError) as exc:
             raise PyJWKClientConnectionError("JWKS retrieval failed") from exc
-        finally:
-            connection.close()
-        if self.jwk_set_cache is not None:
-            self.jwk_set_cache.put(data)
-        return data
+        try:
+            data = json.loads(raw)
+            items = data.get("keys") if isinstance(data, dict) else None
+            if (not isinstance(items, list) or not 1 <= len(items) <= MAX_JWKS_KEYS
+                    or not all(isinstance(item, dict) for item in items)):
+                raise PyJWKClientError("Invalid JWKS key set")
+            keys = {}
+            for item in items:
+                kid = item.get("kid")
+                if (item.get("kty") != "RSA" or item.get("alg") not in (None, "RS256")
+                        or item.get("use") not in (None, "sig") or not isinstance(kid, str) or not kid):
+                    continue
+                ops = item.get("key_ops")
+                if ops is not None and (not isinstance(ops, list) or "verify" not in ops):
+                    continue
+                if kid in keys:
+                    raise PyJWKClientError("Duplicate signing key ID")
+                keys[kid] = jwt.PyJWK.from_dict(item, algorithm="RS256")
+            if not keys:
+                raise PyJWKClientError("No usable signing keys")
+            return keys
+        except (jwt.PyJWTError, ValueError, TypeError, RecursionError) as exc:
+            raise PyJWKClientError("Invalid JWKS key set") from exc

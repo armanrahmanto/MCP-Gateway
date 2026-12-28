@@ -21,21 +21,17 @@ class JWTVerifier(TokenVerifier):
         self.issuer = issuer
         self.audience = audience
         self.public_key = public_key
-        self._jwks_workers = set()
-
-    def _finish_worker(self, task):
-        self._jwks_workers.discard(task)
-        if not task.cancelled():
-            task.exception()  # Retrieve errors even if the requester disconnected.
+        self._jwks_inflight = 0
 
     async def _resolve_key(self, token):
-        if len(self._jwks_workers) >= MAX_JWKS_WORKERS:
+        if self._jwks_inflight >= MAX_JWKS_WORKERS:
             raise jwt.PyJWKClientError("JWKS lookup capacity reached")
-        task = asyncio.create_task(asyncio.to_thread(self.jwks_client.get_signing_key_from_jwt, token))
-        self._jwks_workers.add(task)
-        task.add_done_callback(self._finish_worker)
-        # Cancellation of a request must not free a slot while its thread is still working.
-        return (await asyncio.wait_for(asyncio.shield(task), timeout=MAX_JWKS_WAIT_SECONDS)).key
+        self._jwks_inflight += 1
+        try:
+            async with asyncio.timeout(MAX_JWKS_WAIT_SECONDS):
+                return (await self.jwks_client.get_signing_key_from_jwt(token)).key
+        finally:
+            self._jwks_inflight -= 1
 
     async def verify_token(self, token: str) -> AccessToken | None:
         try:

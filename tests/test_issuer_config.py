@@ -15,7 +15,7 @@ class IssuerConfigTest(unittest.TestCase):
                 build_gateway(issuer, resource, **pins, **options)
         with patch("authenticated_gateway.StrictJWKClient") as factory:
             build_gateway(issuer, resource, jwks_url=issuer+"keys", **pins)
-            factory.assert_called_once_with(issuer+"keys", cache_keys=False, lifespan=60, timeout=5)
+            factory.assert_called_once_with(issuer+"keys", lifespan=60, timeout=5)
 
     def test_jwks_requires_both_pins(self):
         issuer = "https://issuer.invalid/"

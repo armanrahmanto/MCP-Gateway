@@ -1,83 +1,112 @@
+import asyncio
 import json
 import unittest
 from unittest.mock import patch
+
+import httpx
 from cryptography.hazmat.primitives.asymmetric import rsa
 from jwt.algorithms import RSAAlgorithm
 from jwt.exceptions import PyJWKClientError
 from strict_jwks import StrictJWKClient, MAX_JWKS_BYTES, MAX_JWKS_KEYS, MIN_FETCH_INTERVAL
 
 
-class StrictJWKSTest(unittest.TestCase):
+class StrictJWKSTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.client = StrictJWKClient("https://issuer.invalid/keys?v=1", timeout=5, lifespan=60)
-        self.patcher = patch("strict_jwks.HTTPSConnection")
-        self.factory = self.patcher.start()
-        self.addCleanup(self.patcher.stop)
-        self.conn = self.factory.return_value
-        self.response = self.conn.getresponse.return_value
-        self.response.status = 200
-
-    def test_cache_and_direct_https(self):
         public = rsa.generate_private_key(public_exponent=65537, key_size=2048).public_key()
-        jwk = json.loads(RSAAlgorithm.to_jwk(public))
-        jwk.update(kid="test", use="sig", alg="RS256")
-        self.response.read.return_value = json.dumps({"keys": [jwk]}).encode()
-        self.assertEqual(self.client.get_signing_key("test").key_id, "test")
-        self.assertEqual(self.client.get_signing_key("test").key_id, "test")
-        self.factory.assert_called_once_with("issuer.invalid", None, timeout=5, context=None)
-        self.conn.request.assert_called_once_with("GET", "/keys?v=1", headers={})
-        self.response.read.assert_called_once_with(MAX_JWKS_BYTES + 1)
-        self.conn.close.assert_called_once()
+        self.jwk = json.loads(RSAAlgorithm.to_jwk(public))
+        self.jwk.update(kid="test", use="sig", alg="RS256")
+        self.raw = json.dumps({"keys": [self.jwk]}).encode()
+        self.status = 200
+        self.headers = {}
+        self.requests = []
 
-    def test_no_redirect(self):
+    def client(self, timeout=5):
+        async def handler(request):
+            self.requests.append(request)
+            return httpx.Response(self.status, headers=self.headers, stream=httpx.ByteStream(self.raw))
+        return StrictJWKClient("https://issuer.invalid/keys?v=1", timeout=timeout,
+                               transport=httpx.MockTransport(handler))
+
+    async def test_cache_and_direct_https(self):
+        client = self.client()
+        self.assertEqual((await client.get_signing_key("test")).key_id, "test")
+        self.assertEqual((await client.get_signing_key("test")).key_id, "test")
+        self.assertEqual(len(self.requests), 1)
+        self.assertEqual(str(self.requests[0].url), "https://issuer.invalid/keys?v=1")
+        self.assertEqual(self.requests[0].headers["Accept-Encoding"], "identity")
+
+    async def test_no_redirect(self):
+        self.headers = {"Location":"https://other.invalid/keys"}
         for status in (301, 302, 303, 307, 308):
-            with self.subTest(status=status):
-                self.client = StrictJWKClient("https://issuer.invalid/keys")
-                self.response.status = status
-                with self.assertRaises(PyJWKClientError):
-                    self.client.fetch_data()
-        self.assertEqual(self.conn.request.call_count, 5)
-        self.response.read.assert_not_called()
+            with self.subTest(status=status), self.assertRaises(PyJWKClientError):
+                self.status = status
+                await self.client().get_signing_key("test")
+        self.assertEqual(len(self.requests), 5)
 
-    def test_invalid_responses(self):
+    async def test_invalid_responses(self):
         for raw in (b"x" * (MAX_JWKS_BYTES + 1), b"not json", b"[]", b'{"keys":[]}',
-                    b'{"keys":[null]}', json.dumps({"keys": [{}] * (MAX_JWKS_KEYS + 1)}).encode()):
+                    b'{"keys":[null]}', json.dumps({"keys": [{}] * (MAX_JWKS_KEYS + 1)}).encode(),
+                    json.dumps({"keys": [self.jwk, self.jwk]}).encode()):
             with self.subTest(size=len(raw)), self.assertRaises(PyJWKClientError):
-                self.client = StrictJWKClient("https://issuer.invalid/keys")
-                self.response.read.return_value = raw
-                self.client.fetch_data()
-        self.assertEqual(self.conn.close.call_count, 6)
-
-    def test_timeout(self):
-        self.conn.request.side_effect = TimeoutError()
+                self.raw = raw
+                await self.client().get_signing_key("test")
+        self.raw = json.dumps({"keys": [self.jwk]}).encode()
+        self.headers = {"Content-Encoding":"gzip"}
         with self.assertRaises(PyJWKClientError):
-            self.client.fetch_data()
-        self.conn.close.assert_called_once()
+            await self.client().get_signing_key("test")
 
-    def test_refresh_rate_and_rotation(self):
-        public = rsa.generate_private_key(public_exponent=65537, key_size=2048).public_key()
-        jwk = json.loads(RSAAlgorithm.to_jwk(public))
-        jwk.update(kid="old", use="sig", alg="RS256")
-        self.response.read.return_value = json.dumps({"keys": [jwk]}).encode()
+    async def test_refresh_rate_rotation_and_expiry(self):
+        client = self.client()
         with patch("strict_jwks.monotonic", return_value=100) as clock:
-            self.assertEqual(self.client.get_signing_key("old").key_id, "old")
+            self.assertEqual((await client.get_signing_key("test")).key_id, "test")
             for kid in ("unknown", "another"):
                 with self.assertRaises(PyJWKClientError):
-                    self.client.get_signing_key(kid)
-            self.assertEqual(self.client.get_signing_key("old").key_id, "old")
-            self.factory.assert_called_once()
+                    await client.get_signing_key(kid)
+            self.assertEqual((await client.get_signing_key("test")).key_id, "test")
+            self.assertEqual(len(self.requests), 1)
             clock.return_value = 100 + MIN_FETCH_INTERVAL
-            jwk["kid"] = "new"
-            self.response.read.return_value = json.dumps({"keys": [jwk]}).encode()
-            self.assertEqual(self.client.get_signing_key("new").key_id, "new")
+            self.jwk["kid"] = "new"
+            self.raw = json.dumps({"keys": [self.jwk]}).encode()
+            self.assertEqual((await client.get_signing_key("new")).key_id, "new")
             with self.assertRaises(PyJWKClientError):
-                self.client.get_signing_key("old")
-            self.assertEqual(self.factory.call_count, 2)
+                await client.get_signing_key("test")
+            self.assertEqual(len(self.requests), 2)
+            clock.return_value += 60
+            self.status = 503
+            with self.assertRaises(PyJWKClientError):
+                await client.get_signing_key("new")
+            with self.assertRaises(PyJWKClientError):
+                await client.get_signing_key("new")
+            self.assertEqual(len(self.requests), 3)
 
-    def test_failed_fetch_is_rate_limited(self):
-        self.conn.request.side_effect = TimeoutError()
-        with patch("strict_jwks.monotonic", return_value=100):
-            for _ in range(4):
-                with self.assertRaises(PyJWKClientError):
-                    self.client.fetch_data()
-        self.factory.assert_called_once()
+    async def test_slow_progressive_body_closes_and_recovers(self):
+        closed = asyncio.Event()
+
+        class SlowStream(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                while True:
+                    await asyncio.sleep(0.01)
+                    yield b"x"
+
+            async def aclose(self):
+                closed.set()
+
+        calls = 0
+
+        async def handler(request):
+            nonlocal calls
+            calls += 1
+            stream = SlowStream() if calls == 1 else httpx.ByteStream(self.raw)
+            return httpx.Response(200, stream=stream)
+
+        client = StrictJWKClient("https://issuer.invalid/keys", timeout=0.1,
+                                 transport=httpx.MockTransport(handler))
+        with patch("strict_jwks.monotonic", return_value=100) as clock:
+            with self.assertRaises(PyJWKClientError):
+                await asyncio.wait_for(client.get_signing_key("test"), timeout=2)
+            self.assertTrue(closed.is_set())
+            with self.assertRaises(PyJWKClientError):
+                await client.get_signing_key("test")
+            self.assertEqual(calls, 1)
+            clock.return_value += MIN_FETCH_INTERVAL
+            self.assertEqual((await client.get_signing_key("test")).key_id, "test")
