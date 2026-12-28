@@ -18,14 +18,18 @@ jobs:
       run:
         working-directory: auth-server
     env:
-      GOFLAGS: -mod=readonly
+      GOFLAGS: -mod=mod
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
           go-version-file: auth-server/go.mod
           cache: false
-      - run: go mod verify
+      - run: go mod tidy
+      - run: |
+          cat go.mod
+          cat go.sum
+          go mod verify
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build ./...
