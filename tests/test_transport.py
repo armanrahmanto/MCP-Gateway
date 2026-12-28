@@ -1,0 +1,45 @@
+import asyncio
+import subprocess
+import sys
+import time
+import unittest
+import urllib.request
+import urllib.error
+from mcp import ClientSession
+from mcp.client.streamable_http import streamablehttp_client
+
+URL = "http://127.0.0.1:8870/mcp"
+
+class TransportTest(unittest.TestCase):
+    def test_roundtrip(self):
+        with subprocess.Popen([sys.executable, "gateway.py"]) as proc:
+            try:
+                for _ in range(100):
+                    if proc.poll() is not None:
+                        self.fail("Gateway exited")
+                    try:
+                        urllib.request.urlopen(URL, timeout=0.2).close()
+                        break
+                    except urllib.error.HTTPError:
+                        break
+                    except OSError:
+                        time.sleep(0.1)
+                else:
+                    self.fail("Gateway startup timeout")
+                asyncio.run(asyncio.wait_for(self.roundtrip(), timeout=15))
+            finally:
+                proc.terminate()
+                proc.wait(timeout=10)
+
+    async def roundtrip(self):
+        async with streamablehttp_client(URL) as (read, write, _):
+            async with ClientSession(read, write) as session:
+                result = await session.initialize()
+                self.assertTrue(result.protocolVersion)
+                tools = await session.list_tools()
+                self.assertEqual([t.name for t in tools.tools], ["gateway_status"])
+                response = await session.call_tool("gateway_status", {})
+                self.assertFalse(response.isError)
+                self.assertEqual(response.structuredContent["upstream_connected"], False)
+                denied = await session.call_tool("unknown_tool", {})
+                self.assertTrue(denied.isError)
