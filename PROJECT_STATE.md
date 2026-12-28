@@ -9,3 +9,5 @@ Owner decision 2026-12-28: independent intermediary approved for initial develop
 
 ## Migration policy (owner decision, 2026-12-28)
 Gemini-first isolated gateway. Existing ChatGPT tunnels and all upstream services remain unchanged. Only after demonstrated Gemini stability, security and regression acceptance may a separately owner-approved ChatGPT migration to the same gateway begin. Parallel operation and duplicated integration effort are acceptable; existing project safety takes precedence. Preserve direct routes for rollback. No automatic cutover.
+
+Owner priority: Gemini pilot supports WANUSADA first. Since native GitHub connector is currently unavailable to this Gemini account, evaluate existing MCP-SSH Git workflow in the wanusada workspace for repository synchronization. Begin with status, inspection and approved pull-only operations; write/push/merge require existing authorization and review gates, never bypass them. Preserve ChatGPT GitHub workflow and existing deployments. Verify actual Gemini tool schema and consent compatibility before enabling mutations.
